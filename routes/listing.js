@@ -1,0 +1,44 @@
+const express=require('express');
+const router=express.Router();
+const wrapAsync=require("../utils/wrapAsync.js");
+const Listing=require('../Model/listing.js');
+const { isLoggedIn,isOwner ,validateListing } = require("../middleware.js");
+const { populate } = require('../Model/review.js');
+const ListingController=require("../controllers/listings.js");
+
+const multer  = require('multer');
+const { storage } = require('../cloudconfig.js');
+const upload = multer({ storage: storage });
+
+
+
+router.
+route('/')
+.get(wrapAsync(ListingController.index))
+.post(isLoggedIn,upload.single('listing[image]'),
+        validateListing,
+        wrapAsync(ListingController.createListing)
+    );
+
+
+//New rout 
+router.get('/new', isLoggedIn, ListingController.renderNewForm);
+
+
+router.route('/:id')
+.get(wrapAsync(ListingController.showListing))
+.put(isLoggedIn,isOwner,
+    upload.single('listing[image]'),
+    validateListing,
+    wrapAsync(ListingController.updateListing))
+.delete(isLoggedIn,isOwner,wrapAsync(ListingController.deleteListing)
+);
+
+
+
+//edit rout
+router.get('/:id/edit',isLoggedIn,isOwner,wrapAsync(ListingController.renderEditForm)
+);
+
+
+module.exports=router;
